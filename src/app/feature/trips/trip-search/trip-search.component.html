@@ -1,0 +1,117 @@
+<div class="trip-search-container">
+  <div class="search-header">
+    <h1>Buscar Viajes</h1>
+    <p>Encuentra tu próximo destino</p>
+  </div>
+
+  <!-- Formulario de búsqueda -->
+  <div class="search-card">
+    <form [formGroup]="searchForm" (ngSubmit)="searchTrips()" class="search-form">
+      <div class="form-row">
+        <!-- Ruta -->
+        <div class="form-group">
+          <label for="route">Ruta</label>
+          <select id="route" formControlName="routeId" class="form-control">
+            <option value="">Seleccionar ruta</option>
+            <option *ngFor="let route of routes" [value]="route.id">
+              {{ route.origin }} → {{ route.destination }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Fecha -->
+        <div class="form-group">
+          <label for="date">Fecha</label>
+          <input 
+            type="date" 
+            id="date" 
+            formControlName="date"
+            class="form-control"
+            [min]="today">
+        </div>
+
+        <!-- Botón buscar -->
+        <div class="form-group">
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+            <span *ngIf="!isLoading">🔍 Buscar</span>
+            <span *ngIf="isLoading">Buscando...</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Mensaje cuando no hay búsqueda -->
+  <div class="empty-state" *ngIf="!searched && !isLoading">
+    <div class="empty-icon">🚌</div>
+    <h3>Comienza tu búsqueda</h3>
+    <p>Selecciona una ruta y fecha para ver viajes disponibles</p>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Buscando viajes disponibles...</p>
+  </div>
+
+  <!-- No se encontraron resultados -->
+  <div class="empty-state" *ngIf="searched && trips.length === 0 && !isLoading">
+    <div class="empty-icon">😔</div>
+    <h3>No se encontraron viajes</h3>
+    <p>Intenta con otra ruta o fecha</p>
+  </div>
+
+  <!-- Resultados -->
+  <div class="results-container" *ngIf="trips.length > 0 && !isLoading">
+    <h2>Viajes Disponibles ({{ trips.length }})</h2>
+    
+    <div class="trip-list">
+      <div class="trip-card" *ngFor="let trip of trips">
+        <div class="trip-header">
+          <div class="trip-route">
+            <h3>{{ trip.route.origin }} → {{ trip.route.destination }}</h3>
+            <span class="route-code">{{ trip.route.code }}</span>
+          </div>
+          <div class="trip-status" [class]="'status-' + trip.status.toLowerCase()">
+            {{ getStatusLabel(trip.status) }}
+          </div>
+        </div>
+
+        <div class="trip-body">
+          <div class="trip-info">
+            <div class="info-item">
+              <span class="label">📅 Fecha:</span>
+              <span class="value">{{ trip.date | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">🕐 Salida:</span>
+              <span class="value">{{ trip.departureAt | date:'HH:mm' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">🕐 Llegada:</span>
+              <span class="value">{{ trip.arrivalEta | date:'HH:mm' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">🚌 Bus:</span>
+              <span class="value">{{ trip.bus.plate }} ({{ trip.bus.capacity }} asientos)</span>
+            </div>
+          </div>
+
+          <div class="trip-actions">
+            <button 
+              class="btn btn-secondary"
+              (click)="viewTripDetails(trip.id)">
+              Ver Detalles
+            </button>
+            <button 
+              class="btn btn-primary"
+              (click)="selectTrip(trip)"
+              [disabled]="trip.status !== 'SCHEDULED'">
+              Seleccionar Asiento
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

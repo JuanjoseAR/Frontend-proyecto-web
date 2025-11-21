@@ -1,0 +1,163 @@
+<div class="seat-selection-container">
+  <!-- Header con información del viaje -->
+  <div class="trip-info-card" *ngIf="trip">
+    <div class="trip-info-header">
+      <button class="btn-back" (click)="goBack()">← Volver</button>
+      <h2>{{ trip.route.origin }} → {{ trip.route.destination }}</h2>
+    </div>
+    <div class="trip-info-details">
+      <div class="info-item">
+        <span class="label">📅 Fecha:</span>
+        <span class="value">{{ trip.date | date:'dd/MM/yyyy' }}</span>
+      </div>
+      <div class="info-item">
+        <span class="label">🕐 Salida:</span>
+        <span class="value">{{ trip.departureAt | date:'HH:mm' }}</span>
+      </div>
+      <div class="info-item">
+        <span class="label">🚌 Bus:</span>
+        <span class="value">{{ trip.bus.plate }}</span>
+      </div>
+      <div class="info-item">
+        <span class="label">💺 Capacidad:</span>
+        <span class="value">{{ trip.bus.capacity }} asientos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Cargando asientos disponibles...</p>
+  </div>
+
+  <!-- Contenido principal -->
+  <div class="selection-content" *ngIf="!isLoading && trip">
+    <!-- Selector de paradas -->
+    <div class="stops-card">
+      <h3>Selecciona tu tramo</h3>
+      <div class="stops-form">
+        <div class="form-group">
+          <label>Parada de origen</label>
+          <select [(ngModel)]="selectedFromStop" class="form-control" (change)="onStopChange()">
+            <option [value]="null">Seleccionar origen</option>
+            <option *ngFor="let stop of stops" [value]="stop.id">
+              {{ stop.name }}
+            </option>
+          </select>
+        </div>
+        <div class="arrow">→</div>
+        <div class="form-group">
+          <label>Parada de destino</label>
+          <select [(ngModel)]="selectedToStop" class="form-control" (change)="onStopChange()">
+            <option [value]="null">Seleccionar destino</option>
+            <option *ngFor="let stop of stops" [value]="stop.id">
+              {{ stop.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+      <div class="alert alert-info" *ngIf="!selectedFromStop || !selectedToStop">
+        ℹ️ Selecciona origen y destino para ver precios y disponibilidad
+      </div>
+    </div>
+
+    <!-- Mapa de asientos -->
+    <div class="seats-card" *ngIf="selectedFromStop && selectedToStop">
+      <div class="seats-header">
+        <h3>Selecciona tu asiento</h3>
+        <div class="legend">
+          <div class="legend-item">
+            <div class="seat-icon available"></div>
+            <span>Disponible</span>
+          </div>
+          <div class="legend-item">
+            <div class="seat-icon selected"></div>
+            <span>Seleccionado</span>
+          </div>
+          <div class="legend-item">
+            <div class="seat-icon occupied"></div>
+            <span>Ocupado</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bus layout -->
+      <div class="bus-layout">
+        <div class="bus-front">🚌 Conductor</div>
+        
+        <div class="seats-grid">
+          <div 
+            *ngFor="let seat of seats" 
+            class="seat-wrapper"
+            [style.grid-column]="getSeatColumn(seat.number)"
+            [style.grid-row]="getSeatRow(seat.number)">
+            <button
+              class="seat"
+              [class.available]="isSeatAvailable(seat.number)"
+              [class.selected]="selectedSeat === seat.number"
+              [class.occupied]="!isSeatAvailable(seat.number)"
+              [disabled]="!isSeatAvailable(seat.number)"
+              (click)="selectSeat(seat.number)">
+              {{ seat.number }}
+            </button>
+            <span class="seat-type" *ngIf="seat.type === 'PREFERENTIAL'">♿</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resumen y pago -->
+    <div class="summary-card" *ngIf="selectedSeat">
+      <h3>Resumen de tu reserva</h3>
+      
+      <div class="summary-details">
+        <div class="summary-row">
+          <span class="label">Ruta:</span>
+          <span class="value">{{ getStopName(selectedFromStop) }} → {{ getStopName(selectedToStop) }}</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Fecha:</span>
+          <span class="value">{{ trip?.date | date:'dd/MM/yyyy' }}</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Hora:</span>
+          <span class="value">{{ trip?.departureAt | date:'HH:mm' }}</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Asiento:</span>
+          <span class="value">{{ selectedSeat }}</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Método de pago:</span>
+          <select [(ngModel)]="selectedPaymentMethod" class="form-control-small">
+            <option value="CASH">Efectivo</option>
+            <option value="CARD">Tarjeta</option>
+            <option value="TRANSFER">Transferencia</option>
+            <option value="QR">QR</option>
+          </select>
+        </div>
+        <div class="summary-row total">
+          <span class="label">Total:</span>
+          <span class="value">$ {{ calculatePrice() | number:'1.0-0' }}</span>
+        </div>
+      </div>
+
+      <div class="alert alert-warning" *ngIf="holdExpiresAt">
+        ⏰ Asiento reservado por {{ getRemainingTime() }}
+      </div>
+
+      <div class="alert alert-error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <button 
+        class="btn btn-primary btn-block"
+        [disabled]="isProcessing || !selectedPaymentMethod"
+        (click)="purchaseTicket()">
+        <span *ngIf="!isProcessing">💳 Comprar Ticket</span>
+        <span *ngIf="isProcessing">Procesando...</span>
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,200 @@
+<div class="my-tickets-container">
+  <div class="header">
+    <h1>Mis Tickets</h1>
+    <p>Administra tus tickets de viaje</p>
+  </div>
+
+  <!-- Success message -->
+  <div class="alert alert-success" *ngIf="showSuccessMessage">
+    ✅ ¡Ticket comprado exitosamente!
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Cargando tus tickets...</p>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" *ngIf="!isLoading && tickets.length === 0">
+    <div class="empty-icon">🎫</div>
+    <h3>No tienes tickets</h3>
+    <p>Comienza buscando un viaje</p>
+    <button class="btn btn-primary" routerLink="/trips/search">
+      Buscar Viajes
+    </button>
+  </div>
+
+  <!-- Tickets list -->
+  <div class="tickets-grid" *ngIf="!isLoading && tickets.length > 0">
+    <div class="ticket-card" *ngFor="let ticket of tickets">
+      <!-- Ticket header -->
+      <div class="ticket-header">
+        <div class="ticket-status" [class]="'status-' + ticket.status.toLowerCase()">
+          {{ getStatusLabel(ticket.status) }}
+        </div>
+        <div class="ticket-id">#{{ ticket.id }}</div>
+      </div>
+
+      <!-- Ticket body -->
+      <div class="ticket-body">
+        <!-- Route info -->
+        <div class="route-info">
+          <h3>{{ ticket.fromStop.name }} → {{ ticket.toStop.name }}</h3>
+          <div class="trip-details">
+            <div class="detail-item">
+              <span class="icon">📅</span>
+              <span>{{ getTripDate(ticket) | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="icon">🕐</span>
+              <span>{{ getTripTime(ticket) | date:'HH:mm' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="icon">💺</span>
+              <span>Asiento {{ ticket.seatNumber }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Passenger info -->
+        <div class="passenger-info">
+          <div class="info-row">
+            <span class="label">Pasajero:</span>
+            <span class="value">{{ ticket.passenger.name }}</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Email:</span>
+            <span class="value">{{ ticket.passenger.email }}</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Teléfono:</span>
+            <span class="value">{{ ticket.passenger.phone }}</span>
+          </div>
+        </div>
+
+        <!-- Payment info -->
+        <div class="payment-info">
+          <div class="info-row">
+            <span class="label">Método de pago:</span>
+            <span class="value">{{ getPaymentMethodLabel(ticket.paymentMethod) }}</span>
+          </div>
+          <div class="info-row total">
+            <span class="label">Total pagado:</span>
+            <span class="value">$ {{ ticket.price | number:'1.0-0' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ticket footer -->
+      <div class="ticket-footer">
+        <button 
+          class="btn btn-secondary btn-small"
+          (click)="viewTicketDetails(ticket)">
+          Ver Detalles
+        </button>
+        <button 
+          class="btn btn-primary btn-small"
+          (click)="showQR(ticket)"
+          *ngIf="ticket.status === 'SOLD'">
+          📱 Ver QR
+        </button>
+        <button 
+          class="btn btn-danger btn-small"
+          (click)="cancelTicket(ticket)"
+          *ngIf="canCancelTicket(ticket)"
+          [disabled]="isCancelling">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal QR -->
+<div class="modal-overlay" *ngIf="showQRModal" (click)="closeQRModal()">
+  <div class="modal-content qr-modal" (click)="$event.stopPropagation()">
+    <button class="modal-close" (click)="closeQRModal()">×</button>
+    <h2>Código QR del Ticket</h2>
+    <div class="qr-container">
+      <div class="qr-placeholder">
+        <p>{{ selectedTicket?.qrCode }}</p>
+        <!-- En producción, aquí iría una librería de QR como ngx-qrcode -->
+      </div>
+    </div>
+    <div class="qr-info">
+      <p><strong>Ticket #{{ selectedTicket?.id }}</strong></p>
+      <p>Asiento: {{ selectedTicket?.seatNumber }}</p>
+      <p>Muestra este código al conductor</p>
+    </div>
+    <button class="btn btn-primary btn-block" (click)="closeQRModal()">
+      Cerrar
+    </button>
+  </div>
+</div>
+
+<!-- Modal Detalles -->
+<div class="modal-overlay" *ngIf="showDetailsModal" (click)="closeDetailsModal()">
+  <div class="modal-content details-modal" (click)="$event.stopPropagation()">
+    <button class="modal-close" (click)="closeDetailsModal()">×</button>
+    <h2>Detalles del Ticket</h2>
+    
+    <div class="details-content" *ngIf="selectedTicket">
+      <div class="detail-section">
+        <h3>Información del Viaje</h3>
+        <div class="detail-row">
+          <span class="label">Origen:</span>
+          <span class="value">{{ selectedTicket.fromStop.name }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Destino:</span>
+          <span class="value">{{ selectedTicket.toStop.name }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Fecha:</span>
+          <span class="value">{{ getTripDate(selectedTicket) | date:'dd/MM/yyyy' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Hora de salida:</span>
+          <span class="value">{{ getTripTime(selectedTicket) | date:'HH:mm' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Asiento:</span>
+          <span class="value">{{ selectedTicket.seatNumber }}</span>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Información de Pago</h3>
+        <div class="detail-row">
+          <span class="label">Método:</span>
+          <span class="value">{{ getPaymentMethodLabel(selectedTicket.paymentMethod) }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Estado:</span>
+          <span class="value">{{ getStatusLabel(selectedTicket.status) }}</span>
+        </div>
+        <div class="detail-row total">
+          <span class="label">Total:</span>
+          <span class="value">$ {{ selectedTicket.price | number:'1.0-0' }}</span>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Fechas</h3>
+        <div class="detail-row">
+          <span class="label">Comprado:</span>
+          <span class="value">{{ selectedTicket.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Última actualización:</span>
+          <span class="value">{{ selectedTicket.updatedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-block" (click)="closeDetailsModal()">
+      Cerrar
+    </button>
+  </div>
+</div>

@@ -1,0 +1,125 @@
+<div class="register-container">
+  <div class="register-card">
+    <div class="register-header">
+      <h1>Crear Cuenta</h1>
+      <p>Sistema de Reservas de Buses</p>
+    </div>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form">
+      <!-- Nombre -->
+      <div class="form-group">
+        <label for="name">Nombre Completo *</label>
+        <input 
+          type="text" 
+          id="name" 
+          formControlName="name"
+          class="form-control"
+          [class.invalid]="isFieldInvalid('name')"
+          placeholder="Juan Pérez">
+        <div class="error-message" *ngIf="isFieldInvalid('name')">
+          <span *ngIf="registerForm.get('name')?.errors?.['required']">El nombre es requerido</span>
+          <span *ngIf="registerForm.get('name')?.errors?.['maxlength']">Máximo 100 caracteres</span>
+        </div>
+      </div>
+
+      <!-- Email -->
+      <div class="form-group">
+        <label for="email">Correo Electrónico *</label>
+        <input 
+          type="email" 
+          id="email" 
+          formControlName="email"
+          class="form-control"
+          [class.invalid]="isFieldInvalid('email')"
+          placeholder="correo@ejemplo.com">
+        <div class="error-message" *ngIf="isFieldInvalid('email')">
+          <span *ngIf="registerForm.get('email')?.errors?.['required']">El correo es requerido</span>
+          <span *ngIf="registerForm.get('email')?.errors?.['email']">Correo inválido</span>
+        </div>
+      </div>
+
+      <!-- Teléfono -->
+      <div class="form-group">
+        <label for="phone">Teléfono *</label>
+        <input 
+          type="tel" 
+          id="phone" 
+          formControlName="phone"
+          class="form-control"
+          [class.invalid]="isFieldInvalid('phone')"
+          placeholder="3001234567">
+        <div class="error-message" *ngIf="isFieldInvalid('phone')">
+          <span *ngIf="registerForm.get('phone')?.errors?.['required']">El teléfono es requerido</span>
+          <span *ngIf="registerForm.get('phone')?.errors?.['pattern']">Teléfono inválido (10 dígitos)</span>
+        </div>
+      </div>
+
+      <!-- Contraseña -->
+      <div class="form-group">
+        <label for="password">Contraseña *</label>
+        <input 
+          type="password" 
+          id="password" 
+          formControlName="password"
+          class="form-control"
+          [class.invalid]="isFieldInvalid('password')"
+          placeholder="Mínimo 8 caracteres">
+        <div class="error-message" *ngIf="isFieldInvalid('password')">
+          <span *ngIf="registerForm.get('password')?.errors?.['required']">La contraseña es requerida</span>
+          <span *ngIf="registerForm.get('password')?.errors?.['minlength']">Mínimo 8 caracteres</span>
+        </div>
+      </div>
+
+      <!-- Confirmar Contraseña -->
+      <div class="form-group">
+        <label for="confirmPassword">Confirmar Contraseña *</label>
+        <input 
+          type="password" 
+          id="confirmPassword" 
+          formControlName="confirmPassword"
+          class="form-control"
+          [class.invalid]="isFieldInvalid('confirmPassword')"
+          placeholder="Repetir contraseña">
+        <div class="error-message" *ngIf="isFieldInvalid('confirmPassword')">
+          <span *ngIf="registerForm.get('confirmPassword')?.errors?.['required']">Debe confirmar la contraseña</span>
+        </div>
+        <div class="error-message" *ngIf="registerForm.errors?.['passwordMismatch'] && registerForm.get('confirmPassword')?.touched">
+          <span>Las contraseñas no coinciden</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+          <label for="role">Rol</label>
+          <select id="role" formControlName="role" class="form-control">
+            <option value="" disabled selected>Seleccionar el rol</option>
+            <option *ngFor="let rol of roles" [value]="rol">
+                {{rol}}
+            </option>
+          </select>
+        </div>
+
+      <!-- Error general -->
+      <div class="alert alert-error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <!-- Success message -->
+      <div class="alert alert-success" *ngIf="successMessage">
+        {{ successMessage }}
+      </div>
+
+      <!-- Botón Submit -->
+      <button 
+        type="submit" 
+        class="btn btn-primary btn-block"
+        [disabled]="isLoading">
+        <span *ngIf="!isLoading">Registrarse</span>
+        <span *ngIf="isLoading">Registrando...</span>
+      </button>
+    </form>
+
+    <div class="register-footer">
+      <p>¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
+    </div>
+  </div>
+</div>
